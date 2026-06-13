@@ -187,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 2. Support Form Submission Mockup
+    // 2. Support Form Submission with Web3Forms (Real Email Delivery)
     const supportForm = document.getElementById('support-form');
     const successMsg = document.getElementById('success-message');
 
@@ -195,31 +195,66 @@ document.addEventListener('DOMContentLoaded', () => {
         supportForm.addEventListener('submit', (e) => {
             e.preventDefault();
             
-            // Basic validation
-            const name = document.getElementById('name').value.trim();
-            const email = document.getElementById('email').value.trim();
-            const message = document.getElementById('message').value.trim();
+            const submitBtn = supportForm.querySelector('.form-submit-btn');
+            const originalBtnText = submitBtn.innerHTML;
+            
+            // Change button state to sending
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.7';
+            submitBtn.innerText = 'Sending...';
 
-            if (!name || !email || !message) {
-                alert('Please fill out all required fields.');
+            const formData = new FormData(supportForm);
+            
+            // Check if user set up their key
+            const keyElement = document.getElementById('web3forms-key');
+            if (keyElement && keyElement.value === 'YOUR_ACCESS_KEY_HERE') {
+                alert('提示：您尚未在 support.html 中替換您的 Web3Forms Access Key。目前將以「模擬模式」完成送出。');
+                animateSuccess();
                 return;
             }
 
-            // Animate transition
-            supportForm.style.transition = 'opacity 0.4s ease';
-            supportForm.style.opacity = '0';
-            
-            setTimeout(() => {
-                supportForm.style.display = 'none';
-                successMsg.style.display = 'block';
-                successMsg.style.opacity = '0';
+            // Real fetch submit to Web3Forms API
+            fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                body: formData
+            })
+            .then(async (response) => {
+                let json = await response.json();
+                if (response.status == 200) {
+                    animateSuccess();
+                } else {
+                    console.error(json);
+                    alert(json.message || 'Error occurred while sending message.');
+                    resetButton();
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                alert('Network error. Please try again later.');
+                resetButton();
+            });
+
+            function resetButton() {
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '1';
+                submitBtn.innerHTML = originalBtnText;
+            }
+
+            function animateSuccess() {
+                supportForm.style.transition = 'opacity 0.4s ease';
+                supportForm.style.opacity = '0';
                 
-                // Fade in success message
                 setTimeout(() => {
-                    successMsg.style.transition = 'opacity 0.6s ease';
-                    successMsg.style.opacity = '1';
-                }, 50);
-            }, 400);
+                    supportForm.style.display = 'none';
+                    successMsg.style.display = 'block';
+                    successMsg.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        successMsg.style.transition = 'opacity 0.6s ease';
+                        successMsg.style.opacity = '1';
+                    }, 50);
+                }, 400);
+            }
         });
     }
 });
